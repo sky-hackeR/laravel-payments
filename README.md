@@ -9,7 +9,9 @@ It handles gateway API calls for payment initialization and verification. It is 
 ## Requirements
 
 - PHP 8.2+
-- Laravel 11, 12, or 13
+- Laravel 8, 9, 10, 11, 12, or 13
+
+Laravel 8 is no longer maintained upstream. Package compatibility does not provide framework security updates; use a maintained Laravel version for production where possible.
 
 ## Installation
 
@@ -185,4 +187,4 @@ Use Laravel's `Http::fake()` and `Http::preventStrayRequests()` in application t
 
 ## Limitations
 
-The package does not provide order persistence, payment-attempt models, checkout pages, application controllers, fulfillment logic, webhook processing, refunds, payouts, subscriptions, or card vaulting. The host application still owns its order/payment records and business decisions, but does not need separate provider service classes for the built-in gateways. Automated tests use HTTP fakes and do not certify live integrations. Only Paystack is currently supported for application use; do not treat tests of experimental drivers as production readiness.
+The package does not provide order persistence, payment-attempt models, checkout pages, application controllers, fulfillment logic, webhook processing, refunds, payouts, subscriptions, or card vaulting. The host application still owns its order/payment records and business decisions, but does not need separate provider service classes for the built-in gateways. Automated tests use HTTP fakes and do not certify live integrations. Only Paystack and Flutterwave are currently supported for application use; do not treat tests of experimental drivers as production readiness.

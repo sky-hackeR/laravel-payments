@@ -18,17 +18,23 @@ class HttpClientFactory
     /**
      * @param  array<string, string>  $headers
      */
-    public function make(string $gateway, string $baseUrl, array $headers = []): PendingRequest
+    public function make(
+        string $gateway,
+        string $baseUrl,
+        array $headers = [],
+        bool $asJson = true,
+    ): PendingRequest
     {
         $connectTimeout = (int) $this->config->get('payments.http.connect_timeout', 5);
         $timeout = (int) $this->config->get('payments.http.timeout', 30);
 
-        return Http::baseUrl(rtrim($baseUrl, '/'))
-            ->connectTimeout($connectTimeout)
+        $request = Http::baseUrl(rtrim($baseUrl, '/'))
+            ->withOptions(['connect_timeout' => $connectTimeout])
             ->timeout($timeout)
             ->acceptJson()
-            ->asJson()
             ->withHeaders($headers);
+
+        return $asJson ? $request->asJson() : $request;
     }
 
     /**
@@ -96,7 +102,7 @@ class HttpClientFactory
         array $headers = [],
     ): ApiResponse {
         try {
-            $response = $this->make($gateway, $baseUrl, $headers)
+            $response = $this->make($gateway, $baseUrl, $headers, false)
                 ->asForm()
                 ->post(ltrim($uri, '/'), $payload);
         } catch (Throwable $exception) {
