@@ -6,16 +6,18 @@ use Closure;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\Manager;
 use InvalidArgumentException;
+use SkyHacker\LaravelPayments\Contracts\ContextualVerificationGatewayInterface;
 use SkyHacker\LaravelPayments\Contracts\PaymentGatewayInterface;
+use SkyHacker\LaravelPayments\DTOs\PaymentRequest;
+use SkyHacker\LaravelPayments\DTOs\PaymentResponse;
+use SkyHacker\LaravelPayments\DTOs\VerificationRequest;
+use SkyHacker\LaravelPayments\DTOs\VerificationResponse;
 use SkyHacker\LaravelPayments\Exceptions\GatewayNotFoundException;
+use SkyHacker\LaravelPayments\Http\HttpClientFactory;
+use SkyHacker\LaravelPayments\Support\GatewayPayloadMapper;
 
 class PaymentManager extends Manager
 {
-    /**
-     * @var array<string, class-string<PaymentGatewayInterface>|Closure>
-     */
-    protected array $gatewayCreators = [];
-
     public function __construct(Container $container)
     {
         parent::__construct($container);
@@ -37,6 +39,34 @@ class PaymentManager extends Manager
         return $this->driver($name);
     }
 
+    public function initialize(PaymentRequest $request, ?string $gateway = null): PaymentResponse
+    {
+        $driver = $this->gateway($gateway);
+        $name = $driver->getName();
+        $raw = $driver->initialize(GatewayPayloadMapper::toProviderPayload($name, $request));
+
+        return GatewayPayloadMapper::paymentResponse($name, $request, $raw);
+    }
+
+    public function verify(VerificationRequest $request, ?string $gateway = null): VerificationResponse
+    {
+        $driver = $this->gateway($gateway);
+        $name = $driver->getName();
+
+        if ($driver instanceof ContextualVerificationGatewayInterface) {
+            $raw = $driver->verifyWithContext($request->reference, [
+                'amount' => $request->money->minorAmount,
+            ]);
+        } else {
+            $reference = $name === 'paystack'
+                ? $request->reference
+                : ($request->providerReference ?? $request->reference);
+            $raw = $driver->verify($reference);
+        }
+
+        return GatewayPayloadMapper::verificationResponse($name, $request, $raw);
+    }
+
     /**
      * Register a custom gateway class or factory closure without editing core files.
      *
@@ -44,26 +74,14 @@ class PaymentManager extends Manager
      */
     public function registerGateway(string $name, string|Closure $driver): static
     {
-        $this->gatewayCreators[$name] = $driver;
-
-        if (is_string($driver)) {
-            return $this->extend($name, function (Container $app) use ($name, $driver): PaymentGatewayInterface {
-                $config = $this->gatewayConfig($name);
-                $instance = $app->make($driver, ['config' => $config]);
-
-                if (! $instance instanceof PaymentGatewayInterface) {
-                    throw new InvalidArgumentException(
-                        sprintf('Gateway [%s] must implement [%s].', $name, PaymentGatewayInterface::class)
-                    );
-                }
-
-                return $instance;
-            });
-        }
-
         return $this->extend($name, function (Container $app) use ($name, $driver): PaymentGatewayInterface {
             $config = $this->gatewayConfig($name);
-            $instance = $driver($app, $config);
+            $instance = is_string($driver)
+                ? $app->make($driver, [
+                    'config' => $config,
+                    'http' => $app->make(HttpClientFactory::class),
+                ])
+                : $driver($app, $config);
 
             if (! $instance instanceof PaymentGatewayInterface) {
                 throw new InvalidArgumentException(
@@ -83,7 +101,7 @@ class PaymentManager extends Manager
         $config = $this->config->get("payments.gateways.{$name}");
 
         if (! is_array($config)) {
-            if (! isset($this->gatewayCreators[$name]) && ! isset($this->customCreators[$name])) {
+            if (! isset($this->customCreators[$name])) {
                 throw new GatewayNotFoundException($name);
             }
 
@@ -95,9 +113,7 @@ class PaymentManager extends Manager
 
     public function hasGateway(string $name): bool
     {
-        return isset($this->customCreators[$name])
-            || isset($this->gatewayCreators[$name])
-            || is_array($this->config->get("payments.gateways.{$name}"));
+        return isset($this->customCreators[$name]);
     }
 
     /**
@@ -105,11 +121,7 @@ class PaymentManager extends Manager
      */
     public function registeredGateways(): array
     {
-        $configured = array_keys((array) $this->config->get('payments.gateways', []));
-        $custom = array_keys($this->customCreators);
-        $registered = array_keys($this->gatewayCreators);
-
-        return array_values(array_unique(array_merge($configured, $custom, $registered)));
+        return array_keys($this->customCreators);
     }
 
     /**
@@ -119,12 +131,6 @@ class PaymentManager extends Manager
     {
         if (isset($this->customCreators[$driver])) {
             return $this->callCustomCreator($driver);
-        }
-
-        $method = 'create' . str_replace(' ', '', ucwords(str_replace(['-', '_'], ' ', $driver))) . 'Driver';
-
-        if (method_exists($this, $method)) {
-            return $this->{$method}();
         }
 
         throw new GatewayNotFoundException($driver);

@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Payments\Gateways;
+
+use SkyHacker\LaravelPayments\Exceptions\GatewayException;
+use SkyHacker\LaravelPayments\Gateways\AbstractGateway;
+
+class {{ class }} extends AbstractGateway
+{
+    public function getName(): string
+    {
+        return '{{ gateway }}';
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function initialize(array $payload): array
+    {
+        throw new GatewayException($this->getName(), 'Implement payment initialization for this gateway.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     * @return array<string, mixed>
+     */
+    public function verify(string $reference): array
+    {
+        throw new GatewayException($this->getName(), 'Implement payment verification for this gateway.');
+    }
+}

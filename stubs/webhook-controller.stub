@@ -1,0 +1,16 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class PaymentWebhookController
+{
+    public function __invoke(Request $request): JsonResponse
+    {
+        return response()->json([
+            'message' => 'Webhook handling is not implemented.',
+        ], 501);
+    }
+}

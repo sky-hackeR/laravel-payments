@@ -21,10 +21,17 @@ class PaymentRequestBuilder
 
     private ?string $description = null;
 
+    private ?string $cancelUrl = null;
+
     /**
      * @var array<string, mixed>
      */
     private array $metadata = [];
+
+    /**
+     * @var array<string, mixed>
+     */
+    private array $options = [];
 
     public function email(string $email): self
     {
@@ -63,6 +70,13 @@ class PaymentRequestBuilder
         return $this;
     }
 
+    public function cancelUrl(?string $cancelUrl): self
+    {
+        $this->cancelUrl = $cancelUrl;
+
+        return $this;
+    }
+
     public function customerName(?string $customerName): self
     {
         $this->customerName = $customerName;
@@ -94,6 +108,18 @@ class PaymentRequestBuilder
         return $this;
     }
 
+    /**
+     * Provider-specific optional parameters for features not covered by the common request.
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public function options(array $options): self
+    {
+        $this->options = $options;
+
+        return $this;
+    }
+
     public function build(): PaymentRequest
     {
         if ($this->email === null) {
@@ -117,6 +143,8 @@ class PaymentRequestBuilder
             phone: $this->phone,
             description: $this->description,
             metadata: $this->metadata,
+            cancelUrl: $this->cancelUrl,
+            options: $this->options,
         );
     }
 }

@@ -63,10 +63,24 @@ readonly class Money implements Stringable
         }
 
         [$whole, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
-        $fraction = substr(str_pad($fraction, $scale, '0'), 0, $scale);
-        $minor = (int) ltrim($whole . $fraction, '0');
 
-        return new self($minor === 0 && $scale === 0 ? 0 : $minor, $normalizedCurrency);
+        $excessPrecision = substr($fraction, $scale);
+
+        if ($excessPrecision !== '' && trim($excessPrecision, '0') !== '') {
+            throw new InvalidArgumentException(
+                sprintf('Amount [%s] has more decimal places than currency [%s] supports.', $raw, $normalizedCurrency),
+            );
+        }
+
+        $fraction = substr(str_pad($fraction, $scale, '0'), 0, $scale);
+        $minorDigits = ltrim($whole . $fraction, '0');
+        $minor = $minorDigits === '' ? 0 : filter_var($minorDigits, FILTER_VALIDATE_INT);
+
+        if ($minor === false) {
+            throw new InvalidArgumentException(sprintf('Amount [%s] is too large to represent.', $raw));
+        }
+
+        return new self($minor, $normalizedCurrency);
     }
 
     public static function decimalsFor(string $currency): int

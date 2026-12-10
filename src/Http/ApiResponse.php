@@ -72,7 +72,7 @@ readonly class ApiResponse
 
     private function extractErrorMessage(): ?string
     {
-        foreach (['message', 'error.message', 'error', 'data.message'] as $key) {
+        foreach (['message', 'responseMessage', 'error.message', 'error', 'data.message'] as $key) {
             $value = data_get($this->body, $key);
 
             if (is_string($value) && trim($value) !== '') {

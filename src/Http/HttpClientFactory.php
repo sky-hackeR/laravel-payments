@@ -82,4 +82,33 @@ class HttpClientFactory
 
         return ApiResponse::fromLaravelResponse($response);
     }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @param  array<string, string>  $headers
+     * @throws GatewayException
+     */
+    public function postForm(
+        string $gateway,
+        string $baseUrl,
+        string $uri,
+        array $payload = [],
+        array $headers = [],
+    ): ApiResponse {
+        try {
+            $response = $this->make($gateway, $baseUrl, $headers)
+                ->asForm()
+                ->post(ltrim($uri, '/'), $payload);
+        } catch (Throwable $exception) {
+            throw new GatewayException(
+                gateway: $gateway,
+                message: sprintf('HTTP POST request to [%s] failed: %s', $gateway, $exception->getMessage()),
+                code: (int) $exception->getCode(),
+                context: ['uri' => $uri],
+                previous: $exception,
+            );
+        }
+
+        return ApiResponse::fromLaravelResponse($response);
+    }
 }

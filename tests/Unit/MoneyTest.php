@@ -20,6 +20,13 @@ it('handles zero-decimal and three-decimal currencies properly', function (): vo
         ->and($bhd->toMajorString())->toBe('12.345');
 });
 
+it('rejects fractional precision that would be lost in minor units', function (): void {
+    expect(fn () => Money::fromMajor('1.234', 'USD'))->toThrow(InvalidArgumentException::class, 'more decimal places')
+        ->and(fn () => Money::fromMajor('500.1', 'JPY'))->toThrow(InvalidArgumentException::class, 'more decimal places')
+        ->and(fn () => Money::fromMajor(1.005, 'USD'))->toThrow(InvalidArgumentException::class, 'more decimal places')
+        ->and(Money::fromMajor('1.2300', 'USD')->minorAmount)->toBe(123);
+});
+
 it('rejects negative amounts and invalid currency codes', function (): void {
     expect(fn () => new Money(-100, 'NGN'))->toThrow(InvalidArgumentException::class)
         ->and(fn () => new Money(100, 'INVALID'))->toThrow(InvalidArgumentException::class);
