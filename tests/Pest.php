@@ -1,7 +1,8 @@
 <?php
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use SkyHacker\LaravelPayments\Tests\TestCase;
+
 /*
 |--------------------------------------------------------------------------
 | Test Case
@@ -15,7 +16,7 @@ use SkyHacker\LaravelPayments\Tests\TestCase;
 
 
 
-pest()->extend(TestCase::class)->in('Feature', 'Unit');
+uses(TestCase::class)->in('Feature', 'Unit');
 
 /*
 |--------------------------------------------------------------------------
@@ -46,4 +47,11 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+function preventStrayHttpRequests(): void
+{
+    if (method_exists(Http::getFacadeRoot(), 'preventStrayRequests')) {
+        Http::preventStrayRequests();
+    }
 }

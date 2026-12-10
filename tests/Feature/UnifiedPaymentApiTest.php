@@ -29,7 +29,7 @@ it('initializes and verifies Paystack with normalized request and response DTOs'
     config()->set('payments.gateways.paystack.secret_key', 'sk_test_local');
     Payment::registerGateway('paystack', PaystackGateway::class);
 
-    Http::preventStrayRequests();
+    preventStrayHttpRequests();
     Http::fake([
         'https://api.paystack.co/transaction/initialize' => Http::response([
             'status' => true,
@@ -76,7 +76,7 @@ it('maps normalized Flutterwave requests and uses its provider ID for verificati
     config()->set('payments.gateways.flutterwave.secret_key', 'FLWSECK_TEST');
     Payment::registerGateway('flutterwave', FlutterwaveGateway::class);
 
-    Http::preventStrayRequests();
+    preventStrayHttpRequests();
     Http::fake([
         'https://api.flutterwave.com/v3/payments' => Http::response([
             'status' => 'success',
@@ -121,7 +121,7 @@ it('allows a Flutterwave hosted checkout link without an ID until verification',
     config()->set('payments.gateways.flutterwave.secret_key', 'FLWSECK_TEST');
     Payment::registerGateway('flutterwave', FlutterwaveGateway::class);
 
-    Http::preventStrayRequests();
+    preventStrayHttpRequests();
     Http::fake([
         'https://api.flutterwave.com/v3/payments' => Http::response([
             'status' => 'success',
@@ -144,7 +144,7 @@ it('maps the common payment request into a Stripe Checkout Session', function ()
     config()->set('payments.gateways.stripe.secret_key', 'sk_test_local');
     Payment::registerGateway('stripe', StripeGateway::class);
 
-    Http::preventStrayRequests();
+    preventStrayHttpRequests();
     Http::fake([
         'https://api.stripe.com/v1/checkout/sessions*' => function ($request) {
             return $request->method() === 'POST'
@@ -190,7 +190,7 @@ it('maps the common payment request and provider reference for Monnify', functio
     ]);
     Payment::registerGateway('monnify', MonnifyGateway::class);
 
-    Http::preventStrayRequests();
+    preventStrayHttpRequests();
     Http::fake([
         'https://sandbox.monnify.com/api/v1/auth/login' => Http::response([
             'requestSuccessful' => true,
@@ -240,7 +240,7 @@ it('maps the common payment request and minor-unit verification for Interswitch'
     ]);
     Payment::registerGateway('interswitch', InterswitchGateway::class);
 
-    Http::preventStrayRequests();
+    preventStrayHttpRequests();
     Http::fake([
         'https://sandbox.interswitchng.com/paymentgateway/api/v1/paybill' => Http::response([
             'code' => '200',
